@@ -1,0 +1,36 @@
+{
+  "name": "typestack",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Self-hosted font management system — server, web dashboard, and macOS desktop client.",
+  "workspaces": [
+    "server",
+    "web",
+    "shared",
+    "desktop"
+  ],
+  "scripts": {
+    "dev": "docker compose up --build",
+    "dev:server": "cd server && ts-node-dev --respawn src/index.ts",
+    "dev:web": "cd web && vite",
+    "build:server": "cd server && tsc",
+    "build:web": "cd web && vite build",
+    "build:desktop": "cd desktop && electron-builder",
+    "build:swift": "cd desktop/swift-bridge && swift build -c release",
+    "build:all": "npm run build:server && npm run build:web && npm run build:swift && npm run build:desktop",
+    "seed": "docker compose exec -T server npm run seed",
+    "test": "docker compose exec -T server npm test && cd desktop && npm test",
+    "test:e2e": "playwright test",
+    "lint": "eslint '**/*.{ts,tsx}'",
+    "typecheck": "tsc --noEmit -p server/tsconfig.json && tsc --noEmit -p web/tsconfig.json && tsc --noEmit -p desktop/tsconfig.json"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.48.0",
+    "eslint": "^9.13.0",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.4"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

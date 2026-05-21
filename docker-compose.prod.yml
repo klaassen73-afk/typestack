@@ -1,0 +1,72 @@
+# TypeStack production stack.
+# Compose with:  docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# Differences from dev:
+#   - server runs compiled JS (node dist/index.js), no source mounts
+#   - web is built once and served as static assets by the server
+#   - nginx terminates TLS and reverse-proxies to server
+#   - certbot stub is documented but not auto-run; see docs/DEPLOY.md
+
+services:
+  postgres:
+    restart: always
+    ports: []                  # do not expose Postgres on the host in prod
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+
+  redis:
+    restart: always
+    ports: []                  # do not expose Redis on the host in prod
+
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+      target: prod
+    restart: always
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: production
+    volumes:
+      - fonts-data:/fonts
+      - ./web/dist:/app/server/public:ro   # built web bundle served by Express
+    ports: []                  # nginx terminates externally; no direct host port
+
+  web:
+    # In prod the web service only exists to build the static bundle.
+    # `docker compose run --rm web npm run build` produces ./web/dist,
+    # which the server then serves. We disable the long-running dev container.
+    profiles: ["build-only"]
+
+  nginx:
+    image: nginx:alpine
+    container_name: typestack-nginx
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/nginx/typestack.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./infra/nginx/certs:/etc/nginx/certs:ro
+      - certbot-www:/var/www/certbot:ro
+    depends_on:
+      - server
+    networks:
+      - typestack-net
+
+  # Certbot is documented but not enabled by default. To enable:
+  #   1. Replace example.com in infra/nginx/typestack.conf with your domain
+  #   2. `docker compose -f docker-compose.prod.yml run --rm certbot certonly ...`
+  #   3. Symlink/copy certs into ./infra/nginx/certs
+  # See docs/DEPLOY.md for the full TLS bootstrap procedure.
+  certbot:
+    image: certbot/certbot:latest
+    profiles: ["manual"]
+    volumes:
+      - ./infra/nginx/certs:/etc/letsencrypt
+      - certbot-www:/var/www/certbot
+
+volumes:
+  certbot-www:

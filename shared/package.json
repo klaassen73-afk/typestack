@@ -1,0 +1,8 @@
+{
+  "name": "@typestack/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared TypeScript types consumed by server, web, and desktop workspaces.",
+  "main": "types/index.ts",
+  "types": "types/index.ts"
+}

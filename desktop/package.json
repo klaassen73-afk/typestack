@@ -1,0 +1,113 @@
+{
+  "name": "@typestack/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TypeStack macOS desktop client (Electron + Swift bridge).",
+  "main": "dist/main.js",
+  "scripts": {
+    "dev": "concurrently -k -n main,renderer,electron \"npm:dev:main\" \"npm:dev:renderer\" \"npm:dev:electron\"",
+    "dev:main": "tsc -p tsconfig.main.json -w --preserveWatchOutput",
+    "dev:renderer": "vite",
+    "dev:electron": "wait-on http://localhost:5174 dist/main.js && electron .",
+    "build:main": "tsc -p tsconfig.main.json",
+    "build:renderer": "vite build",
+    "build": "npm run build:main && npm run build:renderer",
+    "package": "npm run build && electron-builder --mac --arm64",
+    "start": "electron .",
+    "test": "vitest run --config vitest.config.ts"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/node": "^22.7.5",
+    "@types/react": "^18.3.11",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.3",
+    "concurrently": "^9.0.1",
+    "dmg-license": "^1.0.11",
+    "electron": "^31.6.0",
+    "electron-builder": "^25.1.8",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10",
+    "vitest": "^2.1.4",
+    "wait-on": "^8.0.1",
+    "zustand": "^5.0.0"
+  },
+  "build": {
+    "appId": "com.pinnacleadvertising.typestack",
+    "productName": "TypeStack",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "node_modules/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "swift-bridge/.build/release/typestack-bridge",
+        "to": "typestack-bridge",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "build/tray-icon.png",
+        "to": "tray-icon.png"
+      },
+      {
+        "from": "build/tray-icon@2x.png",
+        "to": "tray-icon@2x.png"
+      },
+      {
+        "from": "build/tray-icon@3x.png",
+        "to": "tray-icon@3x.png"
+      },
+      {
+        "from": "build/splash.html",
+        "to": "splash.html"
+      },
+      {
+        "from": "build/app-icon-1024.png",
+        "to": "app-icon-1024.png"
+      }
+    ],
+    "dmg": {
+      "background": "build/dmg-background.png",
+      "window": { "width": 540, "height": 380 },
+      "iconSize": 96,
+      "iconTextSize": 12,
+      "contents": [
+        { "x": 130, "y": 220, "type": "file" },
+        { "x": 410, "y": 220, "type": "link", "path": "/Applications" }
+      ]
+    },
+    "mac": {
+      "category": "public.app-category.graphics-design",
+      "minimumSystemVersion": "26.0",
+      "icon": "build/app-icon-1024.png",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist"
+    },
+    "publish": {
+      "provider": "generic",
+      "url": "${TYPESTACK_UPDATE_URL:-http://localhost:3001/api/updates}"
+    }
+  }
+}

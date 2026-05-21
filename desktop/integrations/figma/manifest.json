@@ -1,0 +1,16 @@
+{
+  "name": "TypeStack",
+  "id": "typestack-libraries",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma", "figjam"],
+  "permissions": ["activeusers", "fileusers"],
+  "networkAccess": {
+    "allowedDomains": ["http://localhost:3001", "https://typestack.local"]
+  },
+  "menu": [
+    { "name": "Browse libraries", "command": "open-libraries" },
+    { "name": "Find missing fonts", "command": "resolve-missing" }
+  ]
+}

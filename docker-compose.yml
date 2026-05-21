@@ -1,0 +1,106 @@
+# TypeStack local development stack.
+# Boots Postgres + Redis + server (hot-reload) + web (Vite dev server).
+# Override values via .env.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: typestack-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: typestack
+      POSTGRES_PASSWORD: typestack
+      POSTGRES_DB: typestack
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./server/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U typestack -d typestack"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - typestack-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: typestack-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - typestack-net
+
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+      target: dev
+    container_name: typestack-server
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://typestack:typestack@postgres:5432/typestack
+      DATABASE_URL_TEST: postgresql://typestack:typestack@postgres:5432/typestack_test
+      REDIS_URL: redis://redis:6379
+      STORAGE_PATH: /fonts
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./server/src:/app/server/src
+      - ./server/migrations:/app/server/migrations
+      - ./server/package.json:/app/server/package.json
+      - ./server/tsconfig.json:/app/server/tsconfig.json
+      - ./shared:/app/shared
+      - fonts-data:/fonts
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - typestack-net
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      target: dev
+    container_name: typestack-web
+    restart: unless-stopped
+    environment:
+      VITE_API_PROXY_TARGET: http://server:3001
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./web/src:/app/src
+      - ./web/index.html:/app/index.html
+      - ./web/vite.config.ts:/app/vite.config.ts
+      - ./web/package.json:/app/package.json
+      - ./web/tsconfig.json:/app/tsconfig.json
+      - ./web/tsconfig.node.json:/app/tsconfig.node.json
+      - ./shared:/app/shared
+    depends_on:
+      - server
+    networks:
+      - typestack-net
+
+volumes:
+  pg-data:
+  redis-data:
+  fonts-data:
+
+networks:
+  typestack-net:
+    driver: bridge
